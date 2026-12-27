@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>مدقق النسخ الاحتياطي · Backup checker</title>
+<style>
+  :root { --ink:#1c1b1a; --muted:#6b6660; --line:#e2ddd6; --paper:#fbf9f6; --card:#fff;
+          --accent:#1f6f5c; --soft:#eaf3ef; --bad:#8f2f2f; --warn:#8a5a12; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink);
+    font:16px/1.65 "Segoe UI", system-ui, -apple-system, "Noto Naskh Arabic", "Noto Sans Arabic", sans-serif;
+    -webkit-text-size-adjust:100%; }
+  main { max-width:620px; margin:0 auto; padding:18px 16px 40px; }
+  header { display:flex; gap:12px; align-items:flex-start; justify-content:space-between; }
+  h1 { font-size:1.35rem; line-height:1.3; margin:0 0 6px; }
+  header p { margin:0; color:var(--muted); font-size:.95rem; }
+  #lang { flex:0 0 auto; border:1px solid var(--line); background:var(--card); color:var(--ink);
+    border-radius:999px; padding:6px 12px; font:inherit; font-size:.85rem; cursor:pointer; }
+  #lang:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin-top:14px; }
+  h2 { font-size:1rem; margin:0 0 8px; }
+  .cap { color:var(--muted); font-size:.8rem; margin:0 0 10px; }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
+  .actions button { border:1px solid var(--line); background:var(--paper); color:var(--ink);
+    border-radius:10px; padding:8px 11px; font:inherit; font-size:.84rem; cursor:pointer; }
+  .actions button:hover { border-color:var(--accent); color:var(--accent); }
+  .actions button:last-child { margin-inline-start:auto; background:var(--card); color:var(--muted); }
+  .filehead { display:flex; gap:8px; color:var(--muted); font-size:.72rem; padding:0 0 4px; }
+  .filehead .size { inline-size:64px; text-align:end; }
+  .filehead .digest { inline-size:72px; text-align:end; }
+  .filehead .path { flex:1; }
+  .file { display:flex; gap:8px; align-items:baseline; border-top:1px solid var(--line); padding:6px 0; font-size:.82rem; }
+  .file:first-child { border-top:0; }
+  .file .path { flex:1; overflow-wrap:anywhere; }
+  .file .size { inline-size:64px; text-align:end; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .file .digest { inline-size:72px; text-align:end; color:var(--muted); font-family:ui-monospace, "Cascadia Mono", monospace; font-size:.72rem; }
+  .file.gone .path { color:var(--bad); text-decoration:line-through; }
+  .chip { flex:0 0 auto; font-size:.68rem; border-radius:999px; padding:2px 7px; background:var(--soft); color:var(--accent); }
+  .file.gone .chip { background:#fbeaea; color:var(--bad); }
+  .summary { font-size:1rem; margin:0 0 4px; }
+  .holds { color:var(--muted); font-size:.82rem; margin:0 0 12px; }
+  h3 { font-size:.82rem; margin:12px 0 4px; color:var(--muted); font-weight:600; }
+  ul.found { list-style:none; margin:0; padding:0; font-size:.85rem; }
+  ul.found li { padding:3px 0; overflow-wrap:anywhere; }
+  ul.found li.none { color:var(--muted); font-size:.8rem; }
+  .path { font-family:ui-monospace, "Cascadia Mono", monospace; font-size:.78rem; }
+  #clean { color:var(--accent); font-size:.88rem; margin:12px 0 0; }
+  ul.notes { margin:0; padding-inline-start:18px; font-size:.9rem; color:var(--muted); }
+  ul.notes li { padding:0 0 8px; }
+  ul.notes b { color:var(--ink); font-weight:600; }
+  pre { direction:ltr; text-align:left; background:var(--paper); border:1px solid var(--line); border-radius:10px;
+    padding:10px 12px; overflow-x:auto; font-size:.76rem; line-height:1.7; margin:0; }
+  @media (max-width: 430px) {
+    .filehead .size, .filehead .digest { display:none; }
+    .file { flex-wrap:wrap; }
+    .file .path { flex:1 0 100%; }
+    .file .size, .file .digest { inline-size:auto; }
+    .file .digest { margin-inline-start:auto; }
+  }
+  footer { margin-top:18px; text-align:center; color:var(--muted); font-size:.85rem; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1 id="title">مدقق النسخ الاحتياطي</h1>
+      <p id="subtitle">قارن مجلد بنسخة منه: إيه اللي وصل، إيه اللي ناقص، إيه اللي اتغيّر، وإيه اللي اتنقل مكانه بس.</p>
+    </div>
+    <button id="lang" type="button" aria-label="English">EN</button>
+  </header>
+
+  <section>
+    <h2 id="copy-heading">النسخة اللي عندك</h2>
+    <p class="cap" id="copy-caption">جرّب تغيّر فيها وشوف الفحص بيقول إيه. مفيش ملفات حقيقية هنا.</p>
+    <div class="actions">
+      <button id="act-edit" type="button">عدّل الملاحظات</button>
+      <button id="act-remove" type="button">امسح صورة</button>
+      <button id="act-rename" type="button">غيّر اسم العقد</button>
+      <button id="act-add" type="button">أضف فاتورة</button>
+      <button id="act-reset" type="button">رجّع كل حاجة</button>
+    </div>
+    <div class="filehead"><span class="path" id="files-heading">ملفات النسخة</span><span class="size" id="size-header">الحجم</span><span class="digest" id="fingerprint-header">البصمة</span></div>
+    <div id="files"></div>
+    <p class="cap" id="stand-in">البصمات هنا مختصرة للعرض؛ الأداة بتحسب SHA-256 كامل.</p>
+  </section>
+
+  <section>
+    <h2 id="verdict-heading">نتيجة الفحص</h2>
+    <p class="summary" id="counts" aria-live="polite"></p>
+    <p class="holds" id="holds"></p>
+    <h3 id="h-added">موجود في النسخة ومش في الأصل</h3>
+    <ul class="found" id="added"></ul>
+    <h3 id="h-removed">كان في الأصل ومش في النسخة</h3>
+    <ul class="found" id="removed"></ul>
+    <h3 id="h-changed">اتغيّرت بايتاته</h3>
+    <ul class="found" id="changed"></ul>
+    <h3 id="h-moved">نفس البايتات، في مكان تاني</h3>
+    <ul class="found" id="moved"></ul>
+    <p id="clean"></p>
+  </section>
+
+  <section>
+    <h2 id="notes-heading">ليه البصمة بتثبت حاجة</h2>
+    <ul class="notes" id="notes"></ul>
+  </section>
+
+  <section>
+    <h2 id="run-heading">شغّله</h2>
+    <p class="cap" id="run-note">بايثون بس، من غير أي مكتبة برّه.</p>
+    <pre>python3 run_backup_check.py snapshot ~/photos --out photos.manifest.json
+python3 run_backup_check.py check /backup/photos --against photos.manifest.json
+python3 run_backup_check.py check /backup/photos --against photos.manifest.json --deep</pre>
+  </section>
+
+  <footer id="badge">المشروع 20 من 100</footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
